@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   quizAnswers,
   quizAttempts,
@@ -23,40 +23,48 @@ export type QuestionResult = {
   correctOptionId: number | null;
 };
 
-type Question = typeof quizQuestions.$inferSelect;
-
 // Multiple-choice and true/false questions both have exactly one correct
 // option.
-function findCorrectOptionId(db: Db, question: Question): number | null {
-  const correctOpt = db
-    .select()
+function findCorrectOptionIds(
+  db: Db,
+  questionIds: number[]
+): Map<number, number> {
+  if (questionIds.length === 0) return new Map();
+  const correct = db
+    .select({ id: quizOptions.id, questionId: quizOptions.questionId })
     .from(quizOptions)
     .where(
       and(
-        eq(quizOptions.questionId, question.id),
+        inArray(quizOptions.questionId, questionIds),
         eq(quizOptions.isCorrect, true)
       )
     )
-    .get();
-  return correctOpt ? correctOpt.id : null;
+    .orderBy(quizOptions.id)
+    .all();
+  const byQuestion = new Map<number, number>();
+  for (const option of correct) {
+    if (!byQuestion.has(option.questionId)) {
+      byQuestion.set(option.questionId, option.id);
+    }
+  }
+  return byQuestion;
 }
 
 function scoreQuestion(
-  db: Db,
-  question: Question,
-  selected: number | undefined
+  questionId: number,
+  selected: number | undefined,
+  correctOptionId: number | null
 ): QuestionResult {
   if (!selected) {
     return {
-      questionId: question.id,
+      questionId,
       correct: false,
       selectedOptionId: null,
       correctOptionId: null,
     };
   }
-  const correctOptionId = findCorrectOptionId(db, question);
   return {
-    questionId: question.id,
+    questionId,
     correct: selected === correctOptionId,
     selectedOptionId: selected,
     correctOptionId,
@@ -118,8 +126,16 @@ function scoreAndRecord(
     .orderBy(quizQuestions.position)
     .all();
 
+  const correctOptionIds = findCorrectOptionIds(
+    db,
+    questions.map((q) => q.id)
+  );
   const questionResults = questions.map((q) =>
-    scoreQuestion(db, q, selectedAnswers[q.id])
+    scoreQuestion(
+      q.id,
+      selectedAnswers[q.id],
+      correctOptionIds.get(q.id) ?? null
+    )
   );
   const correct = questionResults.filter((r) => r.correct).length;
   const total = questions.length;
