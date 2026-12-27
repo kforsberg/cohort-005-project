@@ -18,20 +18,17 @@ function getQuizWithQuestions(db: Db, quiz: Quiz) {
     .orderBy(quizQuestions.position)
     .all();
 
-  const options =
-    questions.length === 0
-      ? []
-      : db
-          .select()
-          .from(quizOptions)
-          .where(
-            inArray(
-              quizOptions.questionId,
-              questions.map((question) => question.id)
-            )
-          )
-          .orderBy(quizOptions.id)
-          .all();
+  const options = db
+    .select()
+    .from(quizOptions)
+    .where(
+      inArray(
+        quizOptions.questionId,
+        questions.map((question) => question.id)
+      )
+    )
+    .orderBy(quizOptions.id)
+    .all();
   const questionsWithOptions = questions.map((question) => ({
     ...question,
     options: options.filter((option) => option.questionId === question.id),

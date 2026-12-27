@@ -29,7 +29,6 @@ function findCorrectOptionIds(
   db: Db,
   questionIds: number[]
 ): Map<number, number> {
-  if (questionIds.length === 0) return new Map();
   const correct = db
     .select({ id: quizOptions.id, questionId: quizOptions.questionId })
     .from(quizOptions)
@@ -39,15 +38,8 @@ function findCorrectOptionIds(
         eq(quizOptions.isCorrect, true)
       )
     )
-    .orderBy(quizOptions.id)
     .all();
-  const byQuestion = new Map<number, number>();
-  for (const option of correct) {
-    if (!byQuestion.has(option.questionId)) {
-      byQuestion.set(option.questionId, option.id);
-    }
-  }
-  return byQuestion;
+  return new Map(correct.map((option) => [option.questionId, option.id]));
 }
 
 function scoreQuestion(

@@ -68,6 +68,16 @@ describe("lessonPage.quizFor", () => {
     expect(bestAttempt).toBeNull();
   });
 
+  it("lists each question with only its own options, in order", () => {
+    const { page, lesson, user, questions } = lessonWithQuiz(2);
+
+    const shown = page.quizFor(lesson.id, user.id).quiz;
+
+    expect(
+      shown?.questions.map((q) => [q.id, q.options.map((o) => o.id)])
+    ).toEqual(questions.map((q) => [q.questionId, q.options]));
+  });
+
   it("reports the student's best attempt", () => {
     const { page, lesson, user, questions, attempt } = lessonWithQuiz();
     page.submitQuiz(attempt, answer(questions, CORRECT));

@@ -61,4 +61,15 @@ describe("describeNoteDraft", () => {
       );
     }
   });
+
+  it("tells the Student why the save-note action refused a note", () => {
+    const messages = (body: string) => {
+      const result = saveNoteSchema.safeParse({ body });
+      return result.success ? [] : result.error.issues.map((i) => i.message);
+    };
+    expect(messages(" ")).toEqual(["Write something before saving your note."]);
+    expect(messages("a".repeat(MAX_NOTE_LENGTH + 1))).toEqual([
+      "Your note is over 2,000 characters, so it was not saved.",
+    ]);
+  });
 });
