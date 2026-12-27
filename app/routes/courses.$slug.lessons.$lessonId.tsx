@@ -35,6 +35,26 @@ const editCommentSchema = z.object({
   body: z.string(),
 });
 
+const id = z.coerce.number().int().positive();
+
+// Answers arrive as fields named "question-{questionId}" whose value is the
+// chosen option's id. A field that isn't a valid pair is ignored, as an
+// unanswered question.
+const submitQuizSchema = z
+  .object({ quizId: id })
+  .catchall(z.unknown())
+  .transform(({ quizId, ...fields }) => {
+    const selectedAnswers: Record<number, number> = {};
+    for (const [key, value] of Object.entries(fields)) {
+      const questionId = id.safeParse(key.match(/^question-(.+)$/)?.[1]);
+      const optionId = id.safeParse(value);
+      if (questionId.success && optionId.success) {
+        selectedAnswers[questionId.data] = optionId.data;
+      }
+    }
+    return { quizId, selectedAnswers };
+  });
+
 const deleteCommentSchema = z.object({
   intent: z.literal("delete-comment"),
   commentId: z.coerce.number().int(),
@@ -281,26 +301,15 @@ export async function action({ params, request }: Route.ActionArgs) {
   }
 
   if (intent === "submit-quiz") {
-    const quizId = Number(formData.get("quizId"));
-    if (isNaN(quizId)) {
+    const parsed = submitQuizSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) {
       throw data("Invalid quiz ID", { status: 400 });
     }
+    const { quizId, selectedAnswers } = parsed.data;
     // Scope the quiz to this lesson so a quiz elsewhere can't be reached by
     // posting its id to this route.
     if (!lessonPage.findQuiz(lessonId, quizId)) {
       throw data("Quiz not found", { status: 404 });
-    }
-
-    // Collect answers: form fields named "question-{questionId}" with value = optionId
-    const selectedAnswers: Record<number, number> = {};
-    for (const [key, value] of formData.entries()) {
-      if (key.startsWith("question-")) {
-        const questionId = Number(key.replace("question-", ""));
-        const optionId = Number(value);
-        if (!isNaN(questionId) && !isNaN(optionId)) {
-          selectedAnswers[questionId] = optionId;
-        }
-      }
     }
 
     const result = lessonPage.submitQuiz(
