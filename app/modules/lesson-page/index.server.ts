@@ -14,7 +14,7 @@ import {
   type VisitedLesson,
 } from "./lib/progress";
 import { findQuizOnLesson, getQuizForStudent } from "./lib/quiz";
-import { submitQuiz } from "./lib/scoring";
+import { getRecordedAnswers, submitQuiz } from "./lib/scoring";
 import { findLessonComment, getRenderedThread } from "./lib/thread";
 
 export type { FlatLesson } from "./lib/curriculum";
@@ -74,6 +74,9 @@ export function createLessonPage(database: Db) {
       selectedAnswers: Record<number, number>
     ) {
       return submitQuiz(database, attempt, selectedAnswers);
+    },
+    recordedAnswers(attemptId: number) {
+      return getRecordedAnswers(database, attemptId);
     },
   };
 }

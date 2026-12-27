@@ -4,9 +4,10 @@ import { QuestionType, UserRole } from "~/db/schema";
 import { markdown } from "~/lib/text";
 import { createLessonPage } from "../index.server";
 
-// The lesson page only reads the catalogue, comments and quizzes; nothing in
-// this module writes them, so rows go in directly. Kept in one place so a
-// schema change touches only this file.
+// The lesson page only reads the catalogue, comments, watch events and
+// quizzes; their writers live outside this module (course editor, comments,
+// video player, quiz editor), so those rows go in directly. Kept in one
+// place so a schema change touches only this file.
 
 export function setup() {
   const db = createTestDb();
@@ -28,16 +29,6 @@ export function addCourse(db: TestDb, instructorId: number, slug: string) {
     })
     .returning()
     .get();
-}
-
-export function addProgress(
-  db: TestDb,
-  student: { userId: number; lessonId: number },
-  status: schema.LessonProgressStatus
-) {
-  db.insert(schema.lessonProgress)
-    .values({ ...student, status })
-    .run();
 }
 
 export function addModule(db: TestDb, courseId: number, position: number) {

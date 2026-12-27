@@ -1,6 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { eq } from "drizzle-orm";
-import { quizAnswers } from "~/db/schema";
 import {
   addLesson,
   addModule,
@@ -208,19 +206,19 @@ describe("lessonPage.submitQuiz", () => {
   });
 
   it("records the attempt and the answers given", () => {
-    const { page, db, lesson, user, questions, attempt } = lessonWithQuiz();
+    const { page, lesson, user, questions, attempt } = lessonWithQuiz();
 
     const result = page.submitQuiz(attempt, answer(questions, [0, 0]));
 
-    // Nothing in this module reads answers back, so look at the table.
-    const saved = db
-      .select()
-      .from(quizAnswers)
-      .where(eq(quizAnswers.attemptId, result?.attemptId ?? 0))
-      .all();
-    expect(saved.map((a) => [a.questionId, a.selectedOptionId])).toEqual([
-      [questions[0].questionId, questions[0].options[0]],
-      [questions[1].questionId, questions[1].options[0]],
+    expect(page.recordedAnswers(result?.attemptId ?? 0)).toEqual([
+      {
+        questionId: questions[0].questionId,
+        selectedOptionId: questions[0].options[0],
+      },
+      {
+        questionId: questions[1].questionId,
+        selectedOptionId: questions[1].options[0],
+      },
     ]);
     expect(page.quizFor(lesson.id, user.id).bestAttempt).toEqual({
       score: 0.25,

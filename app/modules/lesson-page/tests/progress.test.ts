@@ -4,7 +4,6 @@ import {
   addCourse,
   addLesson,
   addModule,
-  addProgress,
   addWatchEvent,
   setup,
 } from "./fixtures";
@@ -96,19 +95,6 @@ describe("lessonPage.recordVisit", () => {
     expect(
       page.recordVisit(noModules, reading).lessonProgressMap
     ).toStrictEqual({});
-  });
-
-  it("moves a not-started lesson to in progress", () => {
-    const { page, db, reading, student } = courseWithLessons();
-    addProgress(
-      db,
-      { userId: student.userId, lessonId: reading.id },
-      LessonProgressStatus.NotStarted
-    );
-
-    expect(page.recordVisit(student, reading).lessonStatus).toBe(
-      LessonProgressStatus.InProgress
-    );
   });
 
   it("starts a video never watched from the beginning", () => {

@@ -68,21 +68,36 @@ function recordAttempt(
   attempt: { userId: number; quizId: number; score: number; passed: boolean },
   questionResults: QuestionResult[]
 ) {
-  const saved = db.insert(quizAttempts).values(attempt).returning().get();
+  return db.transaction((tx) => {
+    const saved = tx.insert(quizAttempts).values(attempt).returning().get();
+    const answers = questionResults.flatMap((result) =>
+      result.selectedOptionId === null
+        ? []
+        : [
+            {
+              attemptId: saved.id,
+              questionId: result.questionId,
+              selectedOptionId: result.selectedOptionId,
+            },
+          ]
+    );
+    if (answers.length > 0) tx.insert(quizAnswers).values(answers).run();
+    return saved;
+  });
+}
 
-  for (const result of questionResults) {
-    if (result.selectedOptionId !== null) {
-      db.insert(quizAnswers)
-        .values({
-          attemptId: saved.id,
-          questionId: result.questionId,
-          selectedOptionId: result.selectedOptionId,
-        })
-        .run();
-    }
-  }
-
-  return saved;
+/** The answers recorded for an attempt, in question order. */
+export function getRecordedAnswers(db: Db, attemptId: number) {
+  return db
+    .select({
+      questionId: quizAnswers.questionId,
+      selectedOptionId: quizAnswers.selectedOptionId,
+    })
+    .from(quizAnswers)
+    .innerJoin(quizQuestions, eq(quizQuestions.id, quizAnswers.questionId))
+    .where(eq(quizAnswers.attemptId, attemptId))
+    .orderBy(quizQuestions.position)
+    .all();
 }
 
 function scoreAndRecord(
