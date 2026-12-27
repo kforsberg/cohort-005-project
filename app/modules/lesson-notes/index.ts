@@ -1,12 +1,19 @@
-import { describeDraft, type NoteDraft } from "./lib/draft";
+import { z } from "zod";
+import { describeDraft, noteBodySchema, type NoteDraft } from "./lib/draft";
 
 export type { NoteDraft };
 
 /**
- * What the note editor shows for the text a Student has typed so far:
- * the character counter, and whether Save is allowed. The rules mirror the
- * save-note action's schema, so the button never offers a save it will refuse.
+ * The save-note action's form schema. The editor's Save button reads the
+ * same rules through `describeNoteDraft`, so it never offers a save the
+ * action will refuse.
  */
-export function describeNoteDraft(body: string, max?: number): NoteDraft {
-  return describeDraft(body, max);
+export const saveNoteSchema = z.object({ body: noteBodySchema });
+
+/**
+ * What the note editor shows for the text a Student has typed so far:
+ * the character counter, and whether Save is allowed.
+ */
+export function describeNoteDraft(body: string): NoteDraft {
+  return describeDraft(body);
 }

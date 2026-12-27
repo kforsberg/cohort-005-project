@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MAX_NOTE_LENGTH } from "~/lib/notes";
-import { describeNoteDraft } from "../index";
+import { describeNoteDraft, saveNoteSchema } from "../index";
 
 describe("describeNoteDraft", () => {
   it("allows saving a note with text in it", () => {
@@ -47,8 +47,18 @@ describe("describeNoteDraft", () => {
     expect(draft.counter).toBe("2,001 / 2,000");
   });
 
-  it("takes a different limit", () => {
-    const draft = describeNoteDraft("abcd", 3);
-    expect(draft).toMatchObject({ max: 3, tooLong: true, counter: "4 / 3" });
+  it("allows Save exactly when the save-note action would accept the note", () => {
+    for (const body of [
+      "",
+      "  ",
+      "ok",
+      " a ",
+      "a".repeat(MAX_NOTE_LENGTH),
+      "a".repeat(MAX_NOTE_LENGTH + 1),
+    ]) {
+      expect(describeNoteDraft(body).canSave).toBe(
+        saveNoteSchema.safeParse({ body }).success
+      );
+    }
   });
 });
