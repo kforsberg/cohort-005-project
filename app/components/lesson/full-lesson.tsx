@@ -1,6 +1,6 @@
 import { Clock, Github } from "lucide-react";
 import { CommentThread } from "~/components/comment-thread";
-import { LessonNote } from "~/components/lesson-note";
+import { LessonNote } from "./lesson-note";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { YouTubePlayer } from "~/components/youtube-player";
