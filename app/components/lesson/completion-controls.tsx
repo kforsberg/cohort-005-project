@@ -65,7 +65,7 @@ export function CompletionControls({
 }: {
   course: CourseSummary;
   lesson: { id: number };
-  lessonStatus: string | null;
+  lessonStatus: LessonProgressStatus | null;
   nextLesson: NextLesson;
 }) {
   const fetcher = useFetcher({ key: `mark-complete-${lesson.id}` });

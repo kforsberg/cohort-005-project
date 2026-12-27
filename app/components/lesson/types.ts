@@ -1,3 +1,4 @@
+import type { LessonProgressStatus } from "~/db/schema";
 import type { RenderedComment } from "~/components/comment-thread";
 import type { DenialReason } from "~/modules/permissions/course-permissions.server";
 import type {
@@ -49,7 +50,7 @@ export type FullLessonData = {
     durationMinutes: number | null;
   };
   contentHtml: string | null;
-  lessonStatus: string | null;
+  lessonStatus: LessonProgressStatus | null;
   enrolled: boolean;
   currentUserId: number | null;
   prevLesson: FlatLesson | null;
@@ -58,7 +59,7 @@ export type FullLessonData = {
   bestAttempt: BestAttempt | null;
   lastWatchPosition: number;
   watchProgress: number;
-  lessonProgressMap: Record<number, string>;
+  lessonProgressMap: Record<number, LessonProgressStatus>;
   comments: RenderedComment[];
   canModerate: boolean;
   instructorName: string;

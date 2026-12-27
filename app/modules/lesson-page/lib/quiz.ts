@@ -1,5 +1,11 @@
 import { and, desc, eq } from "drizzle-orm";
-import { quizOptions, quizQuestions, quizzes, quizAttempts } from "~/db/schema";
+import {
+  quizOptions,
+  quizQuestions,
+  quizzes,
+  quizAttempts,
+  type QuestionType,
+} from "~/db/schema";
 import type { Db } from "./db";
 
 type Quiz = typeof quizzes.$inferSelect;
@@ -43,7 +49,7 @@ export type StudentQuiz = {
   questions: Array<{
     id: number;
     questionText: string;
-    questionType: string;
+    questionType: QuestionType;
     position: number;
     options: Array<{ id: number; optionText: string }>;
   }>;

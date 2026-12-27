@@ -52,7 +52,7 @@ function getLessonProgressForCourse(db: Db, userId: number, courseId: number) {
     .all();
 }
 
-export function markLessonComplete(db: Db, student: StudentLesson) {
+export function markLessonComplete(db: Db, student: StudentLesson, now: Date) {
   const existing = getLessonProgress(db, student);
 
   if (existing) {
@@ -60,7 +60,7 @@ export function markLessonComplete(db: Db, student: StudentLesson) {
       .update(lessonProgress)
       .set({
         status: LessonProgressStatus.Completed,
-        completedAt: new Date().toISOString(),
+        completedAt: now.toISOString(),
       })
       .where(eq(lessonProgress.id, existing.id))
       .returning()
@@ -72,7 +72,7 @@ export function markLessonComplete(db: Db, student: StudentLesson) {
     .values({
       ...student,
       status: LessonProgressStatus.Completed,
-      completedAt: new Date().toISOString(),
+      completedAt: now.toISOString(),
     })
     .returning()
     .get();
@@ -156,10 +156,9 @@ export function recordVisit(
 ) {
   const student = { userId, lessonId: lesson.id };
   markLessonInProgress(db, student);
-  const lessonStatus: string | null =
-    getLessonProgress(db, student)?.status ?? null;
+  const lessonStatus = getLessonProgress(db, student)?.status ?? null;
 
-  const lessonProgressMap: Record<number, string> = {};
+  const lessonProgressMap: Record<number, LessonProgressStatus> = {};
   for (const record of getLessonProgressForCourse(db, userId, courseId)) {
     lessonProgressMap[record.lessonId] = record.status;
   }

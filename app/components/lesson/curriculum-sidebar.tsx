@@ -9,7 +9,7 @@ type SidebarProps = {
   course: CourseSummary;
   curriculum: Curriculum;
   currentLessonId: number;
-  lessonProgressMap: Record<number, string>;
+  lessonProgressMap: Record<number, LessonProgressStatus>;
   enrolled: boolean;
 };
 
@@ -46,7 +46,7 @@ function StatusIcon({
   status,
 }: {
   enrolled: boolean;
-  status?: string;
+  status?: LessonProgressStatus;
 }) {
   if (enrolled && status === LessonProgressStatus.Completed) {
     return <CheckCircle2 className="size-3.5 shrink-0 text-green-500" />;

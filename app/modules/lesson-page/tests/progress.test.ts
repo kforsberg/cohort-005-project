@@ -38,7 +38,7 @@ describe("lessonPage.recordVisit", () => {
   it("keeps a completed lesson completed on a later visit", () => {
     const { page, reading, student } = courseWithLessons();
     page.recordVisit(student, reading);
-    page.markComplete(student.userId, reading.id);
+    page.markComplete(student.userId, reading.id, NOW);
 
     const progress = page.recordVisit(student, reading);
 
@@ -47,7 +47,7 @@ describe("lessonPage.recordVisit", () => {
 
   it("lists every visited lesson in the course for the sidebar", () => {
     const { page, video, reading, student } = courseWithLessons();
-    page.markComplete(student.userId, video.id);
+    page.markComplete(student.userId, video.id, NOW);
 
     const progress = page.recordVisit(student, reading);
 
@@ -59,7 +59,7 @@ describe("lessonPage.recordVisit", () => {
 
   it("does not list another student's progress", () => {
     const { page, reading, video, student, instructor } = courseWithLessons();
-    page.markComplete(instructor.id, video.id);
+    page.markComplete(instructor.id, video.id, NOW);
 
     const progress = page.recordVisit(student, reading);
 
@@ -74,7 +74,7 @@ describe("lessonPage.recordVisit", () => {
     const elsewhere = addLesson(db, addModule(db, other.id, 1).id, {
       position: 1,
     });
-    page.markComplete(student.userId, elsewhere.id);
+    page.markComplete(student.userId, elsewhere.id, NOW);
 
     const progress = page.recordVisit(student, reading);
 
@@ -163,22 +163,25 @@ describe("lessonPage.recordVisit", () => {
   });
 });
 
+const NOW = new Date("2026-03-01T12:00:00.000Z");
+
 describe("lessonPage.markComplete", () => {
   it("completes a lesson never visited", () => {
     const { page, reading, student } = courseWithLessons();
 
-    const row = page.markComplete(student.userId, reading.id);
+    const row = page.markComplete(student.userId, reading.id, NOW);
 
     expect(row.status).toBe(LessonProgressStatus.Completed);
-    expect(row.completedAt).not.toBeNull();
+    expect(row.completedAt).toBe(NOW.toISOString());
   });
 
   it("completes a lesson in progress without a second row", () => {
     const { page, reading, student } = courseWithLessons();
     page.recordVisit(student, reading);
 
-    page.markComplete(student.userId, reading.id);
+    const row = page.markComplete(student.userId, reading.id, NOW);
 
+    expect(row.completedAt).toBe(NOW.toISOString());
     expect(page.recordVisit(student, reading).lessonProgressMap).toEqual({
       [reading.id]: LessonProgressStatus.Completed,
     });

@@ -54,8 +54,8 @@ export function createLessonPage(database: Db) {
     ) {
       return recordVisit(database, student, lesson);
     },
-    markComplete(userId: number, lessonId: number) {
-      return markLessonComplete(database, { userId, lessonId });
+    markComplete(userId: number, lessonId: number, now: Date) {
+      return markLessonComplete(database, { userId, lessonId }, now);
     },
     thread(lessonId: number) {
       return getRenderedThread(database, lessonId);
