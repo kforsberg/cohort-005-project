@@ -8,9 +8,9 @@ import {
 } from "~/db/schema";
 import type { Db } from "./db";
 
-export type LearnerLesson = { userId: number; lessonId: number };
+export type StudentLesson = { userId: number; lessonId: number };
 
-function getLessonProgress(db: Db, { userId, lessonId }: LearnerLesson) {
+function getLessonProgress(db: Db, { userId, lessonId }: StudentLesson) {
   return db
     .select()
     .from(lessonProgress)
@@ -52,8 +52,8 @@ function getLessonProgressForCourse(db: Db, userId: number, courseId: number) {
     .all();
 }
 
-export function markLessonComplete(db: Db, learner: LearnerLesson) {
-  const existing = getLessonProgress(db, learner);
+export function markLessonComplete(db: Db, student: StudentLesson) {
+  const existing = getLessonProgress(db, student);
 
   if (existing) {
     return db
@@ -70,7 +70,7 @@ export function markLessonComplete(db: Db, learner: LearnerLesson) {
   return db
     .insert(lessonProgress)
     .values({
-      ...learner,
+      ...student,
       status: LessonProgressStatus.Completed,
       completedAt: new Date().toISOString(),
     })
@@ -78,8 +78,8 @@ export function markLessonComplete(db: Db, learner: LearnerLesson) {
     .get();
 }
 
-function markLessonInProgress(db: Db, learner: LearnerLesson) {
-  const existing = getLessonProgress(db, learner);
+function markLessonInProgress(db: Db, student: StudentLesson) {
+  const existing = getLessonProgress(db, student);
 
   if (existing) {
     if (existing.status === LessonProgressStatus.Completed) {
@@ -95,12 +95,12 @@ function markLessonInProgress(db: Db, learner: LearnerLesson) {
 
   return db
     .insert(lessonProgress)
-    .values({ ...learner, status: LessonProgressStatus.InProgress })
+    .values({ ...student, status: LessonProgressStatus.InProgress })
     .returning()
     .get();
 }
 
-function getLastWatchPosition(db: Db, { userId, lessonId }: LearnerLesson) {
+function getLastWatchPosition(db: Db, { userId, lessonId }: StudentLesson) {
   const lastEvent = db
     .select()
     .from(videoWatchEvents)
@@ -119,7 +119,7 @@ function getLastWatchPosition(db: Db, { userId, lessonId }: LearnerLesson) {
 
 function calculateWatchProgress(
   db: Db,
-  { userId, lessonId }: LearnerLesson,
+  { userId, lessonId }: StudentLesson,
   videoDurationSeconds: number
 ) {
   const result = db
@@ -145,7 +145,7 @@ export type VisitedLesson = {
 };
 
 /**
- * Marks the lesson in progress for the learner, then reads back everything
+ * Marks the lesson in progress for the student, then reads back everything
  * the page shows about their progress: this lesson's status, every lesson's
  * status for the sidebar, and where to resume the video.
  */
@@ -154,10 +154,10 @@ export function recordVisit(
   { userId, courseId }: { userId: number; courseId: number },
   lesson: VisitedLesson
 ) {
-  const learner = { userId, lessonId: lesson.id };
-  markLessonInProgress(db, learner);
+  const student = { userId, lessonId: lesson.id };
+  markLessonInProgress(db, student);
   const lessonStatus: string | null =
-    getLessonProgress(db, learner)?.status ?? null;
+    getLessonProgress(db, student)?.status ?? null;
 
   const lessonProgressMap: Record<number, string> = {};
   for (const record of getLessonProgressForCourse(db, userId, courseId)) {
@@ -167,10 +167,10 @@ export function recordVisit(
   let lastWatchPosition = 0;
   let watchProgress = 0;
   if (lesson.videoUrl) {
-    lastWatchPosition = getLastWatchPosition(db, learner);
+    lastWatchPosition = getLastWatchPosition(db, student);
     const videoDurationSeconds = (lesson.durationMinutes ?? 0) * 60;
     if (videoDurationSeconds > 0) {
-      watchProgress = calculateWatchProgress(db, learner, videoDurationSeconds);
+      watchProgress = calculateWatchProgress(db, student, videoDurationSeconds);
     }
   }
 

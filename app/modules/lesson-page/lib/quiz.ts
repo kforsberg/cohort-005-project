@@ -36,7 +36,7 @@ function getBestAttempt(db: Db, userId: number, quizId: number) {
     .get();
 }
 
-export type LearnerQuiz = {
+export type StudentQuiz = {
   id: number;
   title: string;
   passingScore: number;
@@ -51,7 +51,7 @@ export type LearnerQuiz = {
 
 function withoutAnswers(
   quizData: ReturnType<typeof getQuizWithQuestions>
-): LearnerQuiz {
+): StudentQuiz {
   return {
     id: quizData.id,
     title: quizData.title,
@@ -70,11 +70,11 @@ function withoutAnswers(
 }
 
 /**
- * The lesson's quiz as the learner may see it — with isCorrect stripped from
+ * The lesson's quiz as the student may see it — with isCorrect stripped from
  * every option so answers aren't leaked to the client — and their best
  * attempt so far.
  */
-export function getQuizForLearner(
+export function getQuizForStudent(
   db: Db,
   lessonId: number,
   userId: number | null

@@ -2,7 +2,7 @@ import type { RenderedComment } from "~/components/comment-thread";
 import type { DenialReason } from "~/modules/permissions/course-permissions.server";
 import type {
   FlatLesson,
-  LearnerQuiz,
+  StudentQuiz,
   QuestionResult,
 } from "~/modules/lesson-page/index.server";
 
@@ -54,7 +54,7 @@ export type FullLessonData = {
   currentUserId: number | null;
   prevLesson: FlatLesson | null;
   nextLesson: FlatLesson | null;
-  quiz: LearnerQuiz | null;
+  quiz: StudentQuiz | null;
   bestAttempt: BestAttempt | null;
   lastWatchPosition: number;
   watchProgress: number;

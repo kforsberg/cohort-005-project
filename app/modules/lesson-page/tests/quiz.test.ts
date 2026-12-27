@@ -70,7 +70,7 @@ describe("lessonPage.quizFor", () => {
     expect(bestAttempt).toBeNull();
   });
 
-  it("reports the learner's best attempt", () => {
+  it("reports the student's best attempt", () => {
     const { page, lesson, user, questions, attempt } = lessonWithQuiz();
     page.submitQuiz(attempt, answer(questions, CORRECT));
     page.submitQuiz(attempt, answer(questions, [1, 1, 1, 1]));

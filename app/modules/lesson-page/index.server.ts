@@ -13,12 +13,12 @@ import {
   recordVisit,
   type VisitedLesson,
 } from "./lib/progress";
-import { findQuizOnLesson, getQuizForLearner } from "./lib/quiz";
+import { findQuizOnLesson, getQuizForStudent } from "./lib/quiz";
 import { submitQuiz } from "./lib/scoring";
 import { findLessonComment, getRenderedThread } from "./lib/thread";
 
 export type { FlatLesson } from "./lib/curriculum";
-export type { LearnerQuiz } from "./lib/quiz";
+export type { StudentQuiz } from "./lib/quiz";
 export type { QuestionResult } from "./lib/scoring";
 export type { RenderedThreadComment } from "./lib/thread";
 
@@ -49,10 +49,10 @@ export function createLessonPage(database: Db) {
       return getUserById(database, instructorId)?.name ?? "your instructor";
     },
     recordVisit(
-      learner: { userId: number; courseId: number },
+      student: { userId: number; courseId: number },
       lesson: VisitedLesson
     ) {
-      return recordVisit(database, learner, lesson);
+      return recordVisit(database, student, lesson);
     },
     markComplete(userId: number, lessonId: number) {
       return markLessonComplete(database, { userId, lessonId });
@@ -64,7 +64,7 @@ export function createLessonPage(database: Db) {
       return findLessonComment(database, lessonId, commentId);
     },
     quizFor(lessonId: number, userId: number | null) {
-      return getQuizForLearner(database, lessonId, userId);
+      return getQuizForStudent(database, lessonId, userId);
     },
     findQuiz(lessonId: number, quizId: number) {
       return findQuizOnLesson(database, lessonId, quizId);

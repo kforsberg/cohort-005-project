@@ -2,10 +2,10 @@ import type { useFetcher } from "react-router";
 import { QuizHeader } from "./quiz-header";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
-import type { LearnerQuiz } from "~/modules/lesson-page/index.server";
+import type { StudentQuiz } from "~/modules/lesson-page/index.server";
 
 type Answers = Record<number, number>;
-type Question = LearnerQuiz["questions"][number];
+type Question = StudentQuiz["questions"][number];
 
 function QuestionField({
   question,
@@ -74,7 +74,7 @@ export function QuizForm({
   onAnswersChange,
   onSubmit,
 }: {
-  quiz: LearnerQuiz;
+  quiz: StudentQuiz;
   quizFetcher: ReturnType<typeof useFetcher>;
   isSubmitting: boolean;
   answers: Answers;

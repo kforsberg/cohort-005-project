@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { RotateCcw, Trophy } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
-import type { LearnerQuiz } from "~/modules/lesson-page/index.server";
+import type { StudentQuiz } from "~/modules/lesson-page/index.server";
 import { QuizForm } from "./quiz-form";
 import { QuizResultCard } from "./quiz-result";
 import type { BestAttempt, QuizResult } from "./types";
@@ -14,7 +14,7 @@ function PassedQuizCard({
   bestAttempt,
   onRetake,
 }: {
-  quiz: LearnerQuiz;
+  quiz: StudentQuiz;
   bestAttempt: BestAttempt;
   onRetake: () => void;
 }) {
@@ -60,7 +60,7 @@ export function QuizSection({
   bestAttempt,
   lessonId,
 }: {
-  quiz: LearnerQuiz;
+  quiz: StudentQuiz;
   bestAttempt: BestAttempt | null;
   lessonId: number;
 }) {

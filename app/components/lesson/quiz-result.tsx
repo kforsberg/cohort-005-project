@@ -2,10 +2,10 @@ import { CheckCircle2, RotateCcw, Trophy, XCircle } from "lucide-react";
 import { QuizHeader } from "./quiz-header";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
-import type { LearnerQuiz } from "~/modules/lesson-page/index.server";
+import type { StudentQuiz } from "~/modules/lesson-page/index.server";
 import type { QuizResult } from "./types";
 
-type Question = LearnerQuiz["questions"][number];
+type Question = StudentQuiz["questions"][number];
 type Result = QuizResult["questionResults"][number] | undefined;
 
 function ResultSummary({ quizResult }: { quizResult: QuizResult }) {
@@ -91,7 +91,7 @@ export function QuizResultCard({
   quizResult,
   onRetake,
 }: {
-  quiz: LearnerQuiz;
+  quiz: StudentQuiz;
   quizResult: QuizResult;
   onRetake: () => void;
 }) {

@@ -129,7 +129,7 @@ function scoreAndRecord(
 }
 
 /**
- * Scores the learner's answers, records the attempt, and returns the result
+ * Scores the student's answers, records the attempt, and returns the result
  * for the page. Null when the quiz is missing or scoring failed.
  */
 export function submitQuiz(

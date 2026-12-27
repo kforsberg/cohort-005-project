@@ -32,11 +32,11 @@ export function addCourse(db: TestDb, instructorId: number, slug: string) {
 
 export function addProgress(
   db: TestDb,
-  learner: { userId: number; lessonId: number },
+  student: { userId: number; lessonId: number },
   status: schema.LessonProgressStatus
 ) {
   db.insert(schema.lessonProgress)
-    .values({ ...learner, status })
+    .values({ ...student, status })
     .run();
 }
 
@@ -89,11 +89,11 @@ export function addComment(
 
 export function addWatchEvent(
   db: TestDb,
-  learner: { userId: number; lessonId: number },
+  student: { userId: number; lessonId: number },
   event: { positionSeconds: number; createdAt: string }
 ) {
   db.insert(schema.videoWatchEvents)
-    .values({ ...learner, eventType: "progress", ...event })
+    .values({ ...student, eventType: "progress", ...event })
     .run();
 }
 
