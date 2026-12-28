@@ -285,7 +285,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <Link to={hero.secondaryLink.to}>{hero.secondaryLink.label}</Link>
             </Button>
           </div>
-          <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-border pt-8">
+          <dl className="mt-12 grid max-w-lg grid-cols-3 gap-4 sm:gap-6 border-t border-border pt-8">
             {hero.stats.map((stat) => {
               const Icon = STAT_ICONS[stat.kind];
               return (
@@ -294,7 +294,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     <Icon className="size-4 text-primary" />
                     {stat.label}
                   </dt>
-                  <dd className="mt-1 text-xl font-bold sm:text-2xl">
+                  <dd className="mt-1 whitespace-nowrap text-lg font-bold sm:text-2xl">
                     {stat.value}
                   </dd>
                 </div>
