@@ -101,6 +101,15 @@ function buildCourseQuery(
   return sorted.limit(limit).offset(offset).all();
 }
 
+function countPublishedCourses() {
+  const row = db
+    .select({ count: sql<number>`count(*)` })
+    .from(courses)
+    .where(eq(courses.status, CourseStatus.Published))
+    .get();
+  return row?.count ?? 0;
+}
+
 function getLessonCountsForCourses(courseIds: number[]) {
   if (courseIds.length === 0) return new Map<number, number>();
 
@@ -129,15 +138,14 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const courses = buildCourseQuery(
+  const newestPublished = buildCourseQuery(
     null,
     null,
     CourseStatus.Published,
     "newest",
-    50,
+    4,
     0
   );
-  const newestPublished = courses.slice(0, 4);
   const lessonCounts = getLessonCountsForCourses(
     newestPublished.map((course) => course.id)
   );
@@ -154,7 +162,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     newestCourses: newest,
-    totalCourses: courses.length,
+    totalCourses: countPublishedCourses(),
     totalCategories: categories.length,
     users: users.map((u) => ({ id: u.id, name: u.name, role: u.role })),
     currentUser: currentUser
