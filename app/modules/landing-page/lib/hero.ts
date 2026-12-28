@@ -1,6 +1,8 @@
 export type HeroLink = { label: string; to: string };
 
-export type HeroStat = { value: string; label: string };
+export type HeroStatKind = "courses" | "categories" | "pace";
+
+export type HeroStat = { kind: HeroStatKind; value: string; label: string };
 
 export type LandingHeroInput<Course> = {
   newestCourses: Course[];
@@ -17,8 +19,12 @@ export type LandingHero<Course> = {
   featured: Course[];
 };
 
+function pluralise(count: number, singular: string, plural: string) {
+  return count === 1 ? singular : plural;
+}
+
 function countOf(count: number, singular: string, plural: string) {
-  return `${count} ${count === 1 ? singular : plural}`;
+  return `${count} ${pluralise(count, singular, plural)}`;
 }
 
 function describeEyebrow(totalCourses: number, totalCategories: number) {
@@ -43,14 +49,16 @@ export function buildLandingHero<Course>({
       : { label: "Create a free account", to: "/signup" },
     stats: [
       {
+        kind: "courses",
         value: String(totalCourses),
-        label: totalCourses === 1 ? "Course" : "Courses",
+        label: pluralise(totalCourses, "Course", "Courses"),
       },
       {
+        kind: "categories",
         value: String(totalCategories),
-        label: totalCategories === 1 ? "Category" : "Categories",
+        label: pluralise(totalCategories, "Category", "Categories"),
       },
-      { value: "Self-paced", label: "Pace" },
+      { kind: "pace", value: "Self-paced", label: "Pace" },
     ],
     spotlight,
     featured,

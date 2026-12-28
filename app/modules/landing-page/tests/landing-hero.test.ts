@@ -49,14 +49,14 @@ describe("describeLandingHero", () => {
     }
   );
 
-  it("offers an account to a visitor who is not signed in", () => {
+  it("offers an account to someone who is not signed in", () => {
     expect(describeLandingHero(base).secondaryLink).toEqual({
       label: "Create a free account",
       to: "/signup",
     });
   });
 
-  it("sends a signed-in visitor to their dashboard", () => {
+  it("sends a signed-in person to their dashboard", () => {
     expect(
       describeLandingHero({ ...base, signedIn: true }).secondaryLink
     ).toEqual({ label: "Go to your dashboard", to: "/dashboard" });
@@ -64,9 +64,9 @@ describe("describeLandingHero", () => {
 
   it("counts courses and categories in the stats", () => {
     expect(describeLandingHero(base).stats).toEqual([
-      { value: "4", label: "Courses" },
-      { value: "5", label: "Categories" },
-      { value: "Self-paced", label: "Pace" },
+      { kind: "courses", value: "4", label: "Courses" },
+      { kind: "categories", value: "5", label: "Categories" },
+      { kind: "pace", value: "Self-paced", label: "Pace" },
     ]);
   });
 
@@ -77,7 +77,7 @@ describe("describeLandingHero", () => {
       totalCategories: 1,
     }).stats;
 
-    expect(courses).toEqual({ value: "1", label: "Course" });
-    expect(categories).toEqual({ value: "1", label: "Category" });
+    expect(courses).toMatchObject({ value: "1", label: "Course" });
+    expect(categories).toMatchObject({ value: "1", label: "Category" });
   });
 });

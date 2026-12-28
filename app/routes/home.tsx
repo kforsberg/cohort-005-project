@@ -12,14 +12,15 @@ import { CourseStatus } from "~/db/schema";
 import {
   BookOpen,
   GraduationCap,
-  Users,
+  Clock,
+  type LucideIcon,
   ArrowRight,
   User,
   Moon,
   Sun,
   Sparkles,
 } from "lucide-react";
-import { describeLandingHero } from "~/modules/landing-page";
+import { describeLandingHero, type HeroStatKind } from "~/modules/landing-page";
 import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
 import { getCurrentUserId, getDevCountry } from "~/lib/session";
@@ -124,7 +125,11 @@ function getLessonCountsForCourses(courseIds: number[]) {
   return new Map(rows.map((row) => [row.courseId, row.count]));
 }
 
-const STAT_ICONS = [BookOpen, GraduationCap, Users];
+const STAT_ICONS: Record<HeroStatKind, LucideIcon> = {
+  courses: BookOpen,
+  categories: GraduationCap,
+  pace: Clock,
+};
 
 export function meta() {
   return [
@@ -281,10 +286,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Button>
           </div>
           <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-border pt-8">
-            {hero.stats.map((stat, index) => {
-              const Icon = STAT_ICONS[index];
+            {hero.stats.map((stat) => {
+              const Icon = STAT_ICONS[stat.kind];
               return (
-                <div key={stat.label}>
+                <div key={stat.kind}>
                   <dt className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Icon className="size-4 text-primary" />
                     {stat.label}
