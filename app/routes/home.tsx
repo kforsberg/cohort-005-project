@@ -294,7 +294,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     <Icon className="size-4 text-primary" />
                     {stat.label}
                   </dt>
-                  <dd className="mt-1 text-2xl font-bold">{stat.value}</dd>
+                  <dd className="mt-1 text-xl font-bold sm:text-2xl">
+                    {stat.value}
+                  </dd>
                 </div>
               );
             })}
@@ -353,7 +355,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   Featured Courses
                 </h2>
                 <p className="mt-2 text-muted-foreground">
-                  Start learning with our most popular courses
+                  More new courses to start learning with
                 </p>
               </div>
               <Button asChild variant="outline">
