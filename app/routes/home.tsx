@@ -12,17 +12,20 @@ import { CourseStatus } from "~/db/schema";
 import {
   BookOpen,
   GraduationCap,
-  Users,
+  Clock,
+  type LucideIcon,
   ArrowRight,
   User,
   Moon,
   Sun,
+  Sparkles,
 } from "lucide-react";
+import { describeLandingHero, type HeroStatKind } from "~/modules/landing-page";
 import { CourseImage } from "~/components/course-image";
 import { DevUI } from "~/components/dev-ui";
 import { getCurrentUserId, getDevCountry } from "~/lib/session";
 import { getCountryTierInfo, COUNTRIES } from "~/lib/ppp";
-import { eq, like, and, or, sql } from "drizzle-orm";
+import { eq, like, and, or, sql, inArray } from "drizzle-orm";
 import { db } from "~/db";
 import { courses, categories, users, modules, lessons } from "~/db/schema";
 
@@ -99,23 +102,34 @@ function buildCourseQuery(
   return sorted.limit(limit).offset(offset).all();
 }
 
-function getLessonCountForCourse(courseId: number) {
-  const courseModules = db
-    .select({ id: modules.id })
-    .from(modules)
-    .where(eq(modules.courseId, courseId))
+function countPublishedCourses() {
+  const row = db
+    .select({ count: sql<number>`count(*)` })
+    .from(courses)
+    .where(eq(courses.status, CourseStatus.Published))
+    .get();
+  return row?.count ?? 0;
+}
+
+function getLessonCountsForCourses(courseIds: number[]) {
+  if (courseIds.length === 0) return new Map<number, number>();
+
+  const rows = db
+    .select({ courseId: modules.courseId, count: sql<number>`count(*)` })
+    .from(lessons)
+    .innerJoin(modules, eq(lessons.moduleId, modules.id))
+    .where(inArray(modules.courseId, courseIds))
+    .groupBy(modules.courseId)
     .all();
 
-  if (courseModules.length === 0) return 0;
-
-  const count = db
-    .select({ count: sql<number>`count(*)` })
-    .from(lessons)
-    .where(or(...courseModules.map((m) => eq(lessons.moduleId, m.id))))
-    .get();
-
-  return count?.count ?? 0;
+  return new Map(rows.map((row) => [row.courseId, row.count]));
 }
+
+const STAT_ICONS: Record<HeroStatKind, LucideIcon> = {
+  courses: BookOpen,
+  categories: GraduationCap,
+  pace: Clock,
+};
 
 export function meta() {
   return [
@@ -129,17 +143,20 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const courses = buildCourseQuery(
+  const newestPublished = buildCourseQuery(
     null,
     null,
     CourseStatus.Published,
     "newest",
-    50,
+    4,
     0
   );
-  const featured = courses.slice(0, 3).map((course) => ({
+  const lessonCounts = getLessonCountsForCourses(
+    newestPublished.map((course) => course.id)
+  );
+  const newest = newestPublished.map((course) => ({
     ...course,
-    lessonCount: getLessonCountForCourse(course.id),
+    lessonCount: lessonCounts.get(course.id) ?? 0,
   }));
   const categories = getAllCategories();
   const users = getAllUsers();
@@ -149,8 +166,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const countryTierInfo = getCountryTierInfo(devCountry);
 
   return {
-    featuredCourses: featured,
-    totalCourses: courses.length,
+    newestCourses: newest,
+    totalCourses: countPublishedCourses(),
     totalCategories: categories.length,
     users: users.map((u) => ({ id: u.id, name: u.name, role: u.role })),
     currentUser: currentUser
@@ -164,7 +181,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const {
-    featuredCourses,
+    newestCourses,
     totalCourses,
     totalCategories,
     users,
@@ -174,6 +191,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     countries,
   } = loaderData;
   const [isDark, setIsDark] = useState(false);
+  const hero = describeLandingHero({
+    newestCourses,
+    totalCourses,
+    totalCategories,
+    signedIn: currentUser !== null,
+  });
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
@@ -234,115 +257,164 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-6 py-24 text-center">
-        <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
-          Learn to code,
-          <br />
-          <span className="text-muted-foreground">at your own pace</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          Structured courses built by experienced instructors. Track your
-          progress, take quizzes, and build real-world skills.
-        </p>
-        <div className="mt-10 flex items-center justify-center gap-4">
-          <Button asChild size="lg">
-            <Link to="/courses">
-              Browse Courses
-              <ArrowRight className="ml-2 size-4" />
-            </Link>
-          </Button>
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-muted/50 py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 sm:grid-cols-3">
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <BookOpen className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">{totalCourses}</p>
-            <p className="text-sm text-muted-foreground">Available Courses</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <GraduationCap className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">{totalCategories}</p>
-            <p className="text-sm text-muted-foreground">Categories</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-primary/10">
-              <Users className="size-6 text-primary" />
-            </div>
-            <p className="text-2xl font-bold">Self-paced</p>
-            <p className="text-sm text-muted-foreground">
-              Learn on your schedule
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
+        <div>
+          {hero.eyebrow && (
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/50 px-3 py-1 text-sm font-medium text-muted-foreground">
+              <Sparkles className="size-4 text-primary" />
+              {hero.eyebrow}
             </p>
-          </div>
-        </div>
-      </section>
-
-      {featuredCourses.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="mb-10 flex items-end justify-between">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">
-                Featured Courses
-              </h2>
-              <p className="mt-2 text-muted-foreground">
-                Start learning with our most popular courses
-              </p>
-            </div>
-            <Button asChild variant="outline">
+          )}
+          <h1 className="mt-6 text-5xl font-bold tracking-tight sm:text-6xl">
+            Learn to code,
+            <br />
+            <span className="text-muted-foreground">at your own pace</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
+            Structured courses built by experienced instructors. Track your
+            progress, take quizzes, and build real-world skills.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <Button asChild size="lg">
               <Link to="/courses">
-                View all
+                Browse Courses
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to={hero.secondaryLink.to}>{hero.secondaryLink.label}</Link>
+            </Button>
           </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredCourses.map((course) => (
-              <Link
-                key={course.id}
-                to={`/courses/${course.slug}`}
-                className="group"
-              >
-                <Card className="h-full overflow-hidden pt-0 transition-shadow group-hover:shadow-md">
-                  <CourseImage
-                    src={course.coverImageUrl}
-                    alt={course.title}
-                    className="aspect-video w-full object-cover"
-                  />
-                  <CardHeader>
-                    <h3 className="font-semibold leading-snug group-hover:text-primary">
-                      {course.title}
-                    </h3>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="line-clamp-2 text-sm text-muted-foreground">
-                      {course.description}
-                    </p>
-                  </CardContent>
-                  <CardFooter className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <User className="size-3" />
-                      {course.instructorName ?? "Instructor"}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="size-3" />
-                      {course.lessonCount} lessons
-                    </span>
-                  </CardFooter>
-                </Card>
-              </Link>
-            ))}
+          <dl className="mt-12 grid max-w-lg grid-cols-3 gap-4 sm:gap-6 border-t border-border pt-8">
+            {hero.stats.map((stat) => {
+              const Icon = STAT_ICONS[stat.kind];
+              return (
+                <div key={stat.kind}>
+                  <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Icon className="size-4 text-primary" />
+                    {stat.label}
+                  </dt>
+                  <dd className="mt-1 whitespace-nowrap text-lg font-bold sm:text-2xl">
+                    {stat.value}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+
+        {hero.spotlight && (
+          <Link
+            to={`/courses/${hero.spotlight.slug}`}
+            className="group relative isolate block"
+          >
+            <div className="absolute -inset-3 -z-10 rotate-2 rounded-2xl bg-primary/5" />
+            <Card className="overflow-hidden pt-0 shadow-lg transition-shadow group-hover:shadow-xl">
+              <CourseImage
+                src={hero.spotlight.coverImageUrl}
+                alt={hero.spotlight.title}
+                className="aspect-video w-full object-cover"
+              />
+              <CardHeader>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  Newest course
+                  {hero.spotlight.categoryName
+                    ? ` · ${hero.spotlight.categoryName}`
+                    : ""}
+                </p>
+                <h2 className="text-xl font-semibold leading-snug group-hover:text-primary">
+                  {hero.spotlight.title}
+                </h2>
+              </CardHeader>
+              <CardContent>
+                <p className="line-clamp-2 text-sm text-muted-foreground">
+                  {hero.spotlight.description}
+                </p>
+              </CardContent>
+              <CardFooter className="flex items-center justify-between text-sm text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <User className="size-4" />
+                  {hero.spotlight.instructorName ?? "Instructor"}
+                </span>
+                <span className="flex items-center gap-1 font-medium text-foreground">
+                  Start learning
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </CardFooter>
+            </Card>
+          </Link>
+        )}
+      </section>
+
+      {hero.featured.length > 0 && (
+        <section className="border-t border-border bg-muted/30">
+          <div className="mx-auto max-w-6xl px-6 py-20">
+            <div className="mb-10 flex items-end justify-between">
+              <div>
+                <h2 className="text-3xl font-bold tracking-tight">
+                  Featured Courses
+                </h2>
+                <p className="mt-2 text-muted-foreground">
+                  More new courses to start learning with
+                </p>
+              </div>
+              <Button asChild variant="outline">
+                <Link to="/courses">
+                  View all
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {hero.featured.map((course) => (
+                <Link
+                  key={course.id}
+                  to={`/courses/${course.slug}`}
+                  className="group"
+                >
+                  <Card className="h-full overflow-hidden pt-0 transition-shadow group-hover:shadow-md">
+                    <CourseImage
+                      src={course.coverImageUrl}
+                      alt={course.title}
+                      className="aspect-video w-full object-cover"
+                    />
+                    <CardHeader>
+                      <h3 className="font-semibold leading-snug group-hover:text-primary">
+                        {course.title}
+                      </h3>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">
+                        {course.description}
+                      </p>
+                    </CardContent>
+                    <CardFooter className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <User className="size-3" />
+                        {course.instructorName ?? "Instructor"}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <BookOpen className="size-3" />
+                        {course.lessonCount} lessons
+                      </span>
+                    </CardFooter>
+                  </Card>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       <footer className="border-t border-border py-8">
-        <div className="mx-auto max-w-6xl px-6 text-center text-sm text-muted-foreground">
-          Cadence
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">Cadence</span>
+          <Link
+            to="/courses"
+            className="transition-colors hover:text-foreground"
+          >
+            Browse all courses
+          </Link>
         </div>
       </footer>
 
